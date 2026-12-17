@@ -1,0 +1,7 @@
+with facts as (select count(*) as n,count(*) filter(where sla_state='Met') as met, sum(resolution_hours) as hours from {{ ref('fact_interventions') }})
+select * from facts where n<>(select count(*) from {{ ref('mart_ticket_tracking') }})
+ or n<>(select count(*) from {{ ref('mart_field_operations_map') }})
+ or n<>(select sum(created_tickets) from {{ ref('mart_technician_performance') }})
+ or n<>(select sum(created_tickets) from {{ ref('mart_sla_monitoring') }})
+ or met<>(select sum(sla_met) from {{ ref('mart_sla_monitoring') }})
+ or hours<>(select sum(resolution_hours_sum) from {{ ref('mart_technician_performance') }})

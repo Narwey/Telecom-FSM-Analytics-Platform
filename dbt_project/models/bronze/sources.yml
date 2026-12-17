@@ -1,0 +1,10 @@
+version: 2
+sources:
+  - name: landing
+    schema: bronze
+    tables:
+      - name: records
+        description: Immutable journal images with tenant, source update time, arrival sequence and batch provenance.
+        columns:
+          - name: change_id
+            tests: [unique, not_null]

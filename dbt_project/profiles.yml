@@ -1,0 +1,14 @@
+telecom_fsm:
+  target: local
+  outputs:
+    local:
+      type: postgres
+      host: "{{ env_var('PGHOST','postgres') }}"
+      port: "{{ env_var('PGPORT','5432') | int }}"
+      user: "{{ env_var('PGUSER','fsm') }}"
+      password: "{{ env_var('PGPASSWORD') }}"
+      dbname: telecom_fsm
+      schema: silver
+      threads: 2
+      connect_timeout: 15
+      options: '-c timezone=UTC'

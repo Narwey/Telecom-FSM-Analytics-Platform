@@ -1,0 +1,1 @@
+select * from {{ ref('fact_interventions') }} where sla_state is distinct from case when status='Cancelled' then 'Excluded' when status='Resolved' and resolution_hours<=target_hours then 'Met' when status='Resolved' then 'Breached' when deadline<observed_at then 'Open overdue' else 'Open within target' end

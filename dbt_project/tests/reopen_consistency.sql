@@ -1,0 +1,1 @@
+select f.ticket_key from {{ ref('fact_interventions') }} f left join {{ ref('fact_ticket_events') }} e using(ticket_key) group by f.ticket_key,f.reopen_count having count(*) filter(where e.status='Reopened')<>f.reopen_count

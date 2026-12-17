@@ -1,0 +1,1 @@
+select s.change_id from {{ ref('stg_tickets') }} s left join {{ ref('accepted_tickets') }} a using(change_id) left join {{ ref('rejected_records') }} r using(change_id) where num_nonnulls(a.change_id,r.change_id)<>1

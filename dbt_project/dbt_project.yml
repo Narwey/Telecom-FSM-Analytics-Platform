@@ -1,0 +1,16 @@
+name: telecom_fsm
+version: '1.0'
+config-version: 2
+profile: telecom_fsm
+models:
+  telecom_fsm:
+    bronze:
+      +schema: bronze
+      +materialized: view
+    silver:
+      +schema: silver
+      +materialized: table
+    gold:
+      +schema: gold
+      +materialized: table
+      +post-hook: "{{ secure_gold() }}"

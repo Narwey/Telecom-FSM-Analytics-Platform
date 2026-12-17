@@ -1,0 +1,76 @@
+x-airflow: &airflow
+  build: .
+  environment: &environment
+    AIRFLOW__CORE__EXECUTOR: LocalExecutor
+    AIRFLOW__CORE__LOAD_EXAMPLES: 'false'
+    AIRFLOW__CORE__PARALLELISM: '2'
+    AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: 'false'
+    AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow_meta:${META_PASSWORD:?copy .env.example}@postgres/airflow_meta
+    AIRFLOW__WEBSERVER__SECRET_KEY: ${WEB_SECRET:-local_web_session_key}
+    PGHOST: postgres
+    PGDATABASE: telecom_fsm
+    PGUSER: fsm
+    PGPASSWORD: ${FSM_PASSWORD:?}
+    EXPORT_SNAPSHOTS: ${EXPORT_SNAPSHOTS:-0}
+    TZ: UTC
+  volumes:
+    - .:/project:ro
+    - ./dags:/opt/airflow/dags:ro
+    - logs:/opt/airflow/logs
+    - state:/opt/airflow/state
+  depends_on:
+    init:
+      condition: service_completed_successfully
+services:
+  postgres:
+    image: postgres:15.12
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: telecom_fsm
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      FSM_PASSWORD: ${FSM_PASSWORD:?}
+      META_PASSWORD: ${META_PASSWORD:?}
+      BI_PASSWORD: ${BI_PASSWORD:?}
+    volumes:
+      - database:/var/lib/postgresql/data
+      - ./sql/init_db.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    ports: ["127.0.0.1:${PG_PORT:-5433}:5432"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h localhost -U postgres -d telecom_fsm"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+  init:
+    <<: *airflow
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      <<: *environment
+      _AIRFLOW_DB_MIGRATE: 'true'
+      _AIRFLOW_WWW_USER_CREATE: 'true'
+      _AIRFLOW_WWW_USER_PASSWORD: ${AIRFLOW_ADMIN_PASSWORD:?}
+    command: version
+  scheduler:
+    <<: *airflow
+    restart: unless-stopped
+    command: scheduler
+    healthcheck:
+      test: ["CMD-SHELL", "airflow jobs check --job-type SchedulerJob --local"]
+      interval: 15s
+      timeout: 15s
+      retries: 12
+  web:
+    <<: *airflow
+    restart: unless-stopped
+    command: webserver
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "http://localhost:8080/health"]
+      interval: 15s
+      timeout: 10s
+      retries: 12
+    ports: ["127.0.0.1:${AIRFLOW_PORT:-8080}:8080"]
+volumes:
+  database:
+  state:
+  logs:

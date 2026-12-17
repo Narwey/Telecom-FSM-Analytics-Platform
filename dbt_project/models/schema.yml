@@ -1,0 +1,738 @@
+version: 2
+models:
+- name: current_records
+  description: Latest arrival per source entity, tenant and physical record ID.
+  columns:
+  - name: change_id
+    description: Monotonic arrival key in the source journal.
+  - name: entity
+    description: Name of the physical source table.
+  - name: tenant_id
+    description: Source tenant identifier.
+  - name: source_id
+    description: Physical tenant-local source row identifier.
+  - name: updated_at
+    description: Source modification timestamp.
+  - name: payload
+    description: Unmodified JSON representation of the source row.
+  - name: batch
+    description: Committed ingestion batch identifier.
+  - name: ingested_at
+    description: Database timestamp of the Bronze ingestion transaction.
+- name: event_checks
+  description: Every current event with its predecessor and transition validity.
+  columns:
+  - name: tenant_id
+    description: Source tenant identifier.
+  - name: id
+    description: Tenant-local identifier for this source entity.
+  - name: change_id
+    description: Monotonic arrival key in the source journal.
+  - name: updated_at
+    description: Source modification timestamp.
+  - name: ticket_id
+    description: Tenant-local ticket business identifier.
+  - name: sequence
+    description: Source lifecycle order, beginning at one.
+  - name: status
+    description: Operational state of this ticket or event.
+  - name: event_at
+    description: Recorded transition instant.
+  - name: prior_status
+    description: Status of the preceding transition.
+  - name: prior_time
+    description: Timestamp of the preceding transition.
+  - name: expected_sequence
+    description: Position in the ordered event stream starting at one.
+  - name: valid_transition
+    description: This transition satisfies sequence, chronology and allowed state rules.
+- name: lifecycle
+  description: One event-history summary per tenant and ticket.
+  columns:
+  - name: tenant_id
+    description: Source tenant identifier.
+  - name: ticket_id
+    description: Tenant-local ticket business identifier.
+  - name: valid_events
+    description: Every observed transition satisfies sequence and chronology rules.
+  - name: first_event
+    description: Earliest timestamp in the ticket history.
+  - name: last_event
+    description: Latest timestamp in the ticket history.
+  - name: last_status
+    description: Last status in source sequence order.
+  - name: first_resolution
+    description: First observed transition to Resolved.
+  - name: latest_resolution
+    description: Latest historical resolution transition.
+  - name: reopen_count
+    description: Count of historical transitions to Reopened.
+  - name: early_reopens
+    description: Reopenings within seven days of the first resolution.
+- name: ticket_checks
+  description: All current physical ticket rows ranked and classified.
+  columns:
+  - name: tenant_id
+    description: Source tenant identifier.
+  - name: id
+    description: Tenant-local identifier for this source entity.
+  - name: change_id
+    description: Monotonic arrival key in the source journal.
+  - name: updated_at
+    description: Source modification timestamp.
+  - name: ticket_id
+    description: Tenant-local ticket business identifier.
+  - name: client_id
+    description: Tenant-local client business identifier.
+  - name: technician_id
+    description: Tenant-local technician business identifier.
+  - name: type_id
+    description: Tenant-local type business identifier.
+  - name: priority
+    description: Operational priority linked to the tenant SLA rule.
+  - name: status
+    description: Operational state of this ticket or event.
+  - name: created_at
+    description: Time the ticket entered the service queue.
+  - name: assigned_at
+    description: Time of assignment to a responsible technician.
+  - name: started_at
+    description: Timestamp when work began.
+  - name: resolved_at
+    description: Latest current successful resolution, null for unresolved work.
+  - name: closed_at
+    description: Recorded closure time, nullable even after resolution.
+  - name: version_rank
+    description: Deterministic rank among copies of a business ticket, newest first.
+  - name: region_id
+    description: Tenant-local region business identifier.
+  - name: city
+    description: Synthetic client's Moroccan city.
+  - name: target_hours
+    description: Elapsed-hour target from the tenant priority rule.
+  - name: deadline
+    description: Creation time plus the configured elapsed-hour target.
+  - name: resolution_hours
+    description: Elapsed hours from creation to the current successful resolution.
+  - name: responsible_id
+    description: Tenant-local technician or fallback member ID.
+  - name: valid_location
+    description: Both coordinate components lie within geographic bounds.
+  - name: reopen_count
+    description: Count of historical transitions to Reopened.
+  - name: first_resolution
+    description: First observed transition to Resolved.
+  - name: early_reopens
+    description: Reopenings within seven days of the first resolution.
+  - name: rejection
+    description: First matching reason for quarantining this physical row.
+  - name: missing_closure
+    description: Resolved ticket whose source has no closure timestamp.
+- name: accepted_tickets
+  description: Winning business tickets passing time, lifecycle and tenant reference checks.
+  columns:
+  - name: tenant_id
+    description: Source tenant identifier.
+  - name: id
+    description: Tenant-local identifier for this source entity.
+  - name: change_id
+    description: Monotonic arrival key in the source journal.
+  - name: updated_at
+    description: Source modification timestamp.
+  - name: ticket_id
+    description: Tenant-local ticket business identifier.
+  - name: client_id
+    description: Tenant-local client business identifier.
+  - name: technician_id
+    description: Tenant-local technician business identifier.
+  - name: type_id
+    description: Tenant-local type business identifier.
+  - name: priority
+    description: Operational priority linked to the tenant SLA rule.
+  - name: status
+    description: Operational state of this ticket or event.
+  - name: created_at
+    description: Time the ticket entered the service queue.
+  - name: assigned_at
+    description: Time of assignment to a responsible technician.
+  - name: started_at
+    description: Timestamp when work began.
+  - name: resolved_at
+    description: Latest current successful resolution, null for unresolved work.
+  - name: closed_at
+    description: Recorded closure time, nullable even after resolution.
+  - name: version_rank
+    description: Deterministic rank among copies of a business ticket, newest first.
+  - name: region_id
+    description: Tenant-local region business identifier.
+  - name: city
+    description: Synthetic client's Moroccan city.
+  - name: target_hours
+    description: Elapsed-hour target from the tenant priority rule.
+  - name: deadline
+    description: Creation time plus the configured elapsed-hour target.
+  - name: resolution_hours
+    description: Elapsed hours from creation to the current successful resolution.
+  - name: responsible_id
+    description: Tenant-local technician or fallback member ID.
+  - name: valid_location
+    description: Both coordinate components lie within geographic bounds.
+  - name: reopen_count
+    description: Count of historical transitions to Reopened.
+  - name: first_resolution
+    description: First observed transition to Resolved.
+  - name: early_reopens
+    description: Reopenings within seven days of the first resolution.
+  - name: rejection
+    description: First matching reason for quarantining this physical row.
+  - name: missing_closure
+    description: Resolved ticket whose source has no closure timestamp.
+- name: rejected_records
+  description: Classified ticket source rows with a pointer to their exact Bronze image.
+  columns:
+  - name: tenant_id
+    description: Source tenant identifier.
+  - name: ticket_id
+    description: Tenant-local ticket business identifier.
+  - name: source_id
+    description: Physical tenant-local source row identifier.
+  - name: change_id
+    description: Monotonic arrival key in the source journal.
+  - name: rejection
+    description: First matching reason for quarantining this physical row.
+- name: dim_date
+  description: Continuous UTC calendar. Role-playing date dimension.
+  columns:
+  - name: date_key
+    tests:
+    - unique
+    - not_null
+    description: UTC calendar day.
+  - name: year
+    description: Calendar year.
+  - name: month_start
+    description: First UTC date of the calendar month.
+  - name: weekday
+    description: ISO weekday from Monday (1) through Sunday (7).
+- name: dim_tenants
+  description: One member per SaaS tenant.
+  columns:
+  - name: tenant_key
+    tests:
+    - unique
+    - not_null
+    description: Stable tenant-qualified tenant dimension or fact identifier.
+  - name: tenant_id
+    description: Source tenant identifier.
+  - name: id
+    description: Tenant-local identifier for this source entity.
+  - name: name
+    description: Current descriptive name.
+- name: dim_regions
+  description: One region member per tenant and Moroccan administrative region.
+  columns:
+  - name: region_key
+    tests:
+    - unique
+    - not_null
+    description: Stable tenant-qualified region dimension or fact identifier.
+  - name: tenant_id
+    description: Source tenant identifier.
+  - name: id
+    description: Tenant-local identifier for this source entity.
+  - name: name
+    description: Current descriptive name.
+- name: dim_clients
+  description: One synthetic client per tenant and source ID. Invalid coordinate pairs are null.
+  columns:
+  - name: client_key
+    tests:
+    - unique
+    - not_null
+    description: Stable tenant-qualified client dimension or fact identifier.
+  - name: tenant_id
+    description: Source tenant identifier.
+  - name: id
+    description: Tenant-local identifier for this source entity.
+  - name: name
+    description: Current descriptive name.
+  - name: region_id
+    description: Tenant-local region business identifier.
+  - name: city
+    description: Synthetic client's Moroccan city.
+  - name: latitude
+    description: Synthetic client latitude in decimal degrees.
+  - name: longitude
+    description: Synthetic client longitude in decimal degrees.
+- name: dim_technicians
+  description: Current technician and assigned region with two fallback members per tenant.
+  columns:
+  - name: technician_key
+    tests:
+    - unique
+    - not_null
+    description: Stable tenant-qualified technician dimension or fact identifier.
+  - name: tenant_id
+    description: Source tenant identifier.
+  - name: id
+    description: Tenant-local identifier for this source entity.
+  - name: name
+    description: Current descriptive name.
+  - name: region_id
+    description: Tenant-local region business identifier.
+- name: dim_intervention_types
+  description: One service category per tenant.
+  columns:
+  - name: type_key
+    tests:
+    - unique
+    - not_null
+    description: Stable tenant-qualified type dimension or fact identifier.
+  - name: tenant_id
+    description: Source tenant identifier.
+  - name: id
+    description: Tenant-local identifier for this source entity.
+  - name: name
+    description: Current descriptive name.
+- name: fact_interventions
+  description: One accepted current ticket per tenant and business ticket ID.
+  columns:
+  - name: ticket_key
+    tests:
+    - unique
+    - not_null
+    description: Stable tenant-qualified ticket dimension or fact identifier.
+  - name: created_date
+    tests:
+    - not_null
+    - relationships:
+        to: ref('dim_date')
+        field: date_key
+    description: UTC calendar date of ticket creation.
+  - name: tenant_key
+    tests:
+    - not_null
+    - relationships:
+        to: ref('dim_tenants')
+        field: tenant_key
+    description: Stable tenant-qualified tenant dimension or fact identifier.
+  - name: client_key
+    tests:
+    - not_null
+    - relationships:
+        to: ref('dim_clients')
+        field: client_key
+    description: Stable tenant-qualified client dimension or fact identifier.
+  - name: technician_key
+    tests:
+    - not_null
+    - relationships:
+        to: ref('dim_technicians')
+        field: technician_key
+    description: Stable tenant-qualified technician dimension or fact identifier.
+  - name: region_key
+    tests:
+    - not_null
+    - relationships:
+        to: ref('dim_regions')
+        field: region_key
+    description: Stable tenant-qualified region dimension or fact identifier.
+  - name: type_key
+    tests:
+    - not_null
+    - relationships:
+        to: ref('dim_intervention_types')
+        field: type_key
+    description: Stable tenant-qualified type dimension or fact identifier.
+  - name: status
+    tests:
+    - accepted_values:
+        values:
+        - Open
+        - In Progress
+        - Resolved
+        - Reopened
+        - Cancelled
+    description: Operational state of this ticket or event.
+  - name: tenant_id
+    description: Source tenant identifier.
+  - name: ticket_id
+    description: Tenant-local ticket business identifier.
+  - name: city
+    description: Synthetic client's Moroccan city.
+  - name: priority
+    description: Operational priority linked to the tenant SLA rule.
+  - name: created_at
+    description: Time the ticket entered the service queue.
+  - name: assigned_at
+    description: Time of assignment to a responsible technician.
+  - name: started_at
+    description: Timestamp when work began.
+  - name: resolved_at
+    description: Latest current successful resolution, null for unresolved work.
+  - name: closed_at
+    description: Recorded closure time, nullable even after resolution.
+  - name: updated_at
+    description: Source modification timestamp.
+  - name: resolved_date
+    description: UTC calendar date of current successful resolution.
+  - name: target_hours
+    description: Elapsed-hour target from the tenant priority rule.
+  - name: deadline
+    description: Creation time plus the configured elapsed-hour target.
+  - name: resolution_hours
+    description: Elapsed hours from creation to the current successful resolution.
+  - name: reopen_count
+    description: Count of historical transitions to Reopened.
+  - name: first_resolution
+    description: First observed transition to Resolved.
+  - name: observed_at
+    description: Latest source update time in the delivered snapshot.
+  - name: valid_location
+    description: Both coordinate components lie within geographic bounds.
+  - name: missing_closure
+    description: Resolved ticket whose source has no closure timestamp.
+  - name: sla_state
+    description: Resolved outcome, open deadline state or cancellation exclusion.
+  - name: mature_first_resolution
+    description: Seven days of observation elapsed after the first resolution.
+  - name: first_time_fix
+    description: Mature first resolution with no reopening during the seven-day window.
+- name: fact_ticket_events
+  description: One observed status transition on an accepted ticket.
+  columns:
+  - name: event_key
+    tests:
+    - unique
+    - not_null
+    description: Stable tenant-qualified event dimension or fact identifier.
+  - name: ticket_key
+    description: Stable tenant-qualified ticket dimension or fact identifier.
+  - name: tenant_key
+    description: Stable tenant-qualified tenant dimension or fact identifier.
+  - name: client_key
+    description: Stable tenant-qualified client dimension or fact identifier.
+  - name: region_key
+    description: Stable tenant-qualified region dimension or fact identifier.
+  - name: type_key
+    description: Stable tenant-qualified type dimension or fact identifier.
+  - name: tenant_id
+    description: Source tenant identifier.
+  - name: ticket_id
+    description: Tenant-local ticket business identifier.
+  - name: sequence
+    description: Source lifecycle order, beginning at one.
+  - name: status
+    description: Operational state of this ticket or event.
+  - name: event_at
+    description: Recorded transition instant.
+  - name: event_date
+    description: UTC calendar day of the transition.
+- name: mart_ticket_tracking
+  description: One accepted ticket with additive KPI contributions.
+  columns:
+  - name: ticket_key
+    tests:
+    - unique
+    - not_null
+    description: Stable tenant-qualified ticket dimension or fact identifier.
+  - name: tenant_id
+    description: Source tenant identifier.
+  - name: ticket_id
+    description: Tenant-local ticket business identifier.
+  - name: tenant_key
+    description: Stable tenant-qualified tenant dimension or fact identifier.
+  - name: client_key
+    description: Stable tenant-qualified client dimension or fact identifier.
+  - name: technician_key
+    description: Stable tenant-qualified technician dimension or fact identifier.
+  - name: region_key
+    description: Stable tenant-qualified region dimension or fact identifier.
+  - name: type_key
+    description: Stable tenant-qualified type dimension or fact identifier.
+  - name: city
+    description: Synthetic client's Moroccan city.
+  - name: status
+    description: Operational state of this ticket or event.
+  - name: priority
+    description: Operational priority linked to the tenant SLA rule.
+  - name: created_at
+    description: Time the ticket entered the service queue.
+  - name: assigned_at
+    description: Time of assignment to a responsible technician.
+  - name: started_at
+    description: Timestamp when work began.
+  - name: resolved_at
+    description: Latest current successful resolution, null for unresolved work.
+  - name: closed_at
+    description: Recorded closure time, nullable even after resolution.
+  - name: updated_at
+    description: Source modification timestamp.
+  - name: created_date
+    description: UTC calendar date of ticket creation.
+  - name: resolved_date
+    description: UTC calendar date of current successful resolution.
+  - name: target_hours
+    description: Elapsed-hour target from the tenant priority rule.
+  - name: deadline
+    description: Creation time plus the configured elapsed-hour target.
+  - name: resolution_hours
+    description: Elapsed hours from creation to the current successful resolution.
+  - name: reopen_count
+    description: Count of historical transitions to Reopened.
+  - name: first_resolution
+    description: First observed transition to Resolved.
+  - name: observed_at
+    description: Latest source update time in the delivered snapshot.
+  - name: valid_location
+    description: Both coordinate components lie within geographic bounds.
+  - name: missing_closure
+    description: Resolved ticket whose source has no closure timestamp.
+  - name: sla_state
+    description: Resolved outcome, open deadline state or cancellation exclusion.
+  - name: mature_first_resolution
+    description: Seven days of observation elapsed after the first resolution.
+  - name: first_time_fix
+    description: Mature first resolution with no reopening during the seven-day window.
+  - name: created_tickets
+    description: Accepted ticket count at this grain.
+  - name: resolved_tickets
+    description: Count of tickets currently resolved.
+  - name: backlog
+    description: Number of current Open, In Progress or Reopened tickets.
+  - name: sla_met
+    description: Eligible resolved tickets completed by the deadline.
+  - name: sla_eligible
+    description: Number of currently resolved SLA-eligible tickets.
+  - name: ever_reopened
+    description: Ticket count with at least one historical reopening.
+  - name: ever_resolved
+    description: Ticket count with at least one historical resolution.
+  - name: fix_eligible
+    description: Tickets with a complete seven-day observation window.
+  - name: fixes
+    description: Eligible first resolutions with zero early reopenings.
+  - name: resolution_hours_sum
+    description: Sum of valid resolution hours for weighted averages.
+- name: mart_technician_performance
+  description: One creation date, tenant and responsible technician.
+  columns:
+  - name: tenant_key
+    description: Stable tenant-qualified tenant dimension or fact identifier.
+  - name: created_date
+    description: UTC calendar date of ticket creation.
+  - name: technician_key
+    description: Stable tenant-qualified technician dimension or fact identifier.
+  - name: created_tickets
+    description: Accepted ticket count at this grain.
+  - name: resolved_tickets
+    description: Count of tickets currently resolved.
+  - name: backlog
+    description: Number of current Open, In Progress or Reopened tickets.
+  - name: ever_reopened
+    description: Ticket count with at least one historical reopening.
+  - name: ever_resolved
+    description: Ticket count with at least one historical resolution.
+  - name: fixes
+    description: Eligible first resolutions with zero early reopenings.
+  - name: fix_eligible
+    description: Tickets with a complete seven-day observation window.
+  - name: resolution_hours_sum
+    description: Sum of valid resolution hours for weighted averages.
+- name: mart_sla_monitoring
+  description: One creation date, tenant, region, service type, priority and SLA state.
+  columns:
+  - name: tenant_key
+    description: Stable tenant-qualified tenant dimension or fact identifier.
+  - name: created_date
+    description: UTC calendar date of ticket creation.
+  - name: region_key
+    description: Stable tenant-qualified region dimension or fact identifier.
+  - name: type_key
+    description: Stable tenant-qualified type dimension or fact identifier.
+  - name: priority
+    description: Operational priority linked to the tenant SLA rule.
+  - name: sla_state
+    description: Resolved outcome, open deadline state or cancellation exclusion.
+  - name: created_tickets
+    description: Accepted ticket count at this grain.
+  - name: sla_met
+    description: Eligible resolved tickets completed by the deadline.
+  - name: sla_eligible
+    description: Number of currently resolved SLA-eligible tickets.
+- name: mart_field_operations_map
+  description: One accepted ticket and its synthetic client location.
+  columns:
+  - name: ticket_key
+    tests:
+    - unique
+    - not_null
+    description: Stable tenant-qualified ticket dimension or fact identifier.
+  - name: tenant_key
+    description: Stable tenant-qualified tenant dimension or fact identifier.
+  - name: region_key
+    description: Stable tenant-qualified region dimension or fact identifier.
+  - name: technician_key
+    description: Stable tenant-qualified technician dimension or fact identifier.
+  - name: type_key
+    description: Stable tenant-qualified type dimension or fact identifier.
+  - name: created_date
+    description: UTC calendar date of ticket creation.
+  - name: city
+    description: Synthetic client's Moroccan city.
+  - name: latitude
+    description: Synthetic client latitude in decimal degrees.
+  - name: longitude
+    description: Synthetic client longitude in decimal degrees.
+  - name: valid_location
+    description: Both coordinate components lie within geographic bounds.
+  - name: priority
+    description: Operational priority linked to the tenant SLA rule.
+  - name: sla_state
+    description: Resolved outcome, open deadline state or cancellation exclusion.
+  - name: sla_met
+    description: Eligible resolved tickets completed by the deadline.
+  - name: sla_eligible
+    description: Number of currently resolved SLA-eligible tickets.
+  - name: backlog
+    description: Number of current Open, In Progress or Reopened tickets.
+- name: stg_tenants
+  description: Typed current tenants at tenant and physical source ID grain.
+  columns:
+  - name: tenant_id
+    description: Source tenant identifier.
+  - name: id
+    description: Tenant-local identifier for this source entity.
+  - name: change_id
+    description: Monotonic arrival key in the source journal.
+  - name: updated_at
+    description: Source modification timestamp.
+  - name: name
+    description: Current descriptive name.
+- name: stg_regions
+  description: Typed current regions at tenant and physical source ID grain.
+  columns:
+  - name: tenant_id
+    description: Source tenant identifier.
+  - name: id
+    description: Tenant-local identifier for this source entity.
+  - name: change_id
+    description: Monotonic arrival key in the source journal.
+  - name: updated_at
+    description: Source modification timestamp.
+  - name: name
+    description: Current descriptive name.
+- name: stg_intervention_types
+  description: Typed current intervention_types at tenant and physical source ID grain.
+  columns:
+  - name: tenant_id
+    description: Source tenant identifier.
+  - name: id
+    description: Tenant-local identifier for this source entity.
+  - name: change_id
+    description: Monotonic arrival key in the source journal.
+  - name: updated_at
+    description: Source modification timestamp.
+  - name: name
+    description: Current descriptive name.
+- name: stg_sla_rules
+  description: Typed current sla_rules at tenant and physical source ID grain.
+  columns:
+  - name: tenant_id
+    description: Source tenant identifier.
+  - name: id
+    description: Tenant-local identifier for this source entity.
+  - name: change_id
+    description: Monotonic arrival key in the source journal.
+  - name: updated_at
+    description: Source modification timestamp.
+  - name: hours
+    description: Configured SLA target in elapsed hours.
+- name: stg_clients
+  description: Typed current clients at tenant and physical source ID grain.
+  columns:
+  - name: tenant_id
+    description: Source tenant identifier.
+  - name: id
+    description: Tenant-local identifier for this source entity.
+  - name: change_id
+    description: Monotonic arrival key in the source journal.
+  - name: updated_at
+    description: Source modification timestamp.
+  - name: name
+    description: Current descriptive name.
+  - name: region_id
+    description: Tenant-local region business identifier.
+  - name: city
+    description: Synthetic client's Moroccan city.
+  - name: latitude
+    description: Synthetic client latitude in decimal degrees.
+  - name: longitude
+    description: Synthetic client longitude in decimal degrees.
+- name: stg_technicians
+  description: Typed current technicians at tenant and physical source ID grain.
+  columns:
+  - name: tenant_id
+    description: Source tenant identifier.
+  - name: id
+    description: Tenant-local identifier for this source entity.
+  - name: change_id
+    description: Monotonic arrival key in the source journal.
+  - name: updated_at
+    description: Source modification timestamp.
+  - name: name
+    description: Current descriptive name.
+  - name: region_id
+    description: Tenant-local region business identifier.
+- name: stg_tickets
+  description: Typed current tickets at tenant and physical source ID grain.
+  columns:
+  - name: tenant_id
+    description: Source tenant identifier.
+  - name: id
+    description: Tenant-local identifier for this source entity.
+  - name: change_id
+    description: Monotonic arrival key in the source journal.
+  - name: updated_at
+    description: Source modification timestamp.
+  - name: ticket_id
+    description: Tenant-local ticket business identifier.
+  - name: client_id
+    description: Tenant-local client business identifier.
+  - name: technician_id
+    description: Tenant-local technician business identifier.
+  - name: type_id
+    description: Tenant-local type business identifier.
+  - name: priority
+    description: Operational priority linked to the tenant SLA rule.
+  - name: status
+    description: Operational state of this ticket or event.
+  - name: created_at
+    description: Time the ticket entered the service queue.
+  - name: assigned_at
+    description: Time of assignment to a responsible technician.
+  - name: started_at
+    description: Timestamp when work began.
+  - name: resolved_at
+    description: Latest current successful resolution, null for unresolved work.
+  - name: closed_at
+    description: Recorded closure time, nullable even after resolution.
+- name: stg_events
+  description: Typed current events at tenant and physical source ID grain.
+  columns:
+  - name: tenant_id
+    description: Source tenant identifier.
+  - name: id
+    description: Tenant-local identifier for this source entity.
+  - name: change_id
+    description: Monotonic arrival key in the source journal.
+  - name: updated_at
+    description: Source modification timestamp.
+  - name: ticket_id
+    description: Tenant-local ticket business identifier.
+  - name: sequence
+    description: Source lifecycle order, beginning at one.
+  - name: status
+    description: Operational state of this ticket or event.
+  - name: event_at
+    description: Recorded transition instant.

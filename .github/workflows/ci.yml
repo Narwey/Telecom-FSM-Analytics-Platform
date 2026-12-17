@@ -1,0 +1,40 @@
+name: Telecom FSM acceptance
+on: [push, pull_request]
+jobs:
+  integration:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure local simulation
+        run: cp .env.example .env
+      - name: Start PostgreSQL 15 and Airflow
+        run: make up
+      - name: Lint, format and unit tests
+        run: |
+          docker compose exec -T scheduler /opt/airflow/fsm-env/bin/ruff check --no-cache .
+          docker compose exec -T scheduler /opt/airflow/fsm-env/bin/ruff format --check --no-cache .
+          make test
+      - name: Parse and compile dbt
+        run: |
+          docker compose exec -T scheduler /opt/airflow/fsm-env/bin/dbt parse
+          docker compose exec -T scheduler /opt/airflow/fsm-env/bin/dbt compile
+      - name: Initial warehouse
+        run: |
+          make seed
+          make pipeline
+          make verify
+      - name: Delta and replay
+        run: |
+          make seed-incremental
+          make ingest
+          make replay
+          make dbt-test
+          docker compose exec -T postgres psql -U postgres -d telecom_fsm < sql/test_reader_isolation.sql
+          docker compose exec -T -e FSM_INTEGRATION=1 scheduler /opt/airflow/fsm-env/bin/python -m pytest -q -p no:cacheprovider
+      - name: Show service failures
+        if: failure()
+        run: docker compose logs --tail=150
+      - name: Remove CI volumes
+        if: always()
+        run: docker compose down -v
